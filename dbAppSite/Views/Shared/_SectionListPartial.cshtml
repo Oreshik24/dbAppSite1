@@ -1,0 +1,15 @@
+﻿@model List<TestPO.Models.Section>
+
+@if (Model == null || Model.Count == 0)
+{
+    <p>Разделов пока нет.</p>
+}
+else
+{
+    foreach (var s in Model)
+    {
+        <button class="section-item" data-id="@s.SectionID">
+            @s.Title
+        </button>
+    }
+}

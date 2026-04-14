@@ -1,0 +1,166 @@
+﻿@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+@model TestPO.Models.Course
+@{
+    if (Model == null)
+    {
+        <div class="alert alert-warning">
+            <h5>Предмет не найден</h5>
+            <p>Информация о предмете не доступна.</p>
+        </div>
+        return;
+    }
+
+    var userRole = Context.Session.GetString("UserRole") ?? ViewData["UserRole"]?.ToString();
+    var userId = Context.Session.GetInt32("UserId") ?? (ViewData["UserId"] as int?);
+    var userName = Context.Session.GetString("UserName") ?? ViewData["UserName"]?.ToString();
+
+    var isTeacherOrAdmin = userRole == "Admin" || userRole == "Teacher";
+    var isStudent = userRole == "Student";
+    var isCourseTeacher = Model.CourseTeachers != null && Model.CourseTeachers.Any(ct => ct.TeacherID == userId);
+    var canAddSection = isTeacherOrAdmin && (userRole == "Admin" || isCourseTeacher);
+}
+
+<div class="course-tests">
+    <h3>Тесты предмета: @Model.Name</h3>
+
+    @if (Model.Sections != null && Model.Sections.Any())
+    {
+        <div class="tests-container">
+            @foreach (var section in Model.Sections.OrderBy(s => s.Title))
+            {
+                <div class="section-card mb-4">
+                    <div class="section-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="fas fa-folder me-2 text-primary"></i>
+                                <strong>@(section.Title)</strong>
+                                <small class="text-muted ms-2">
+                                    (@(section.Tests?.Count ?? 0) тестов)
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (section.Tests != null && section.Tests.Any())
+                    {
+                        <div class="tests-list p-3">
+                            @foreach (var test in section.Tests.OrderBy(t => t.Title))
+                            {
+                                <div class="test-card p-3 mb-2 border rounded">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="flex-grow-1">
+                                            <i class="fas fa-file-alt me-2 text-secondary"></i>
+                                            <strong>@test.Title</strong>
+                                            @if (!string.IsNullOrEmpty(test.Description))
+                                            {
+                                                <small class="text-muted ms-2">— @test.Description</small>
+                                            }
+                                            <br />
+                                            <small class="text-muted">
+                                                <i class="fas fa-clock me-1"></i>@test.TimeLimit мин
+                                                <i class="fas fa-redo ms-2 me-1"></i>@test.MaxAttempts попыток
+                                            </small>
+                                        </div>
+
+                                        <div>
+                                            @if (canAddSection)
+                                            {
+                                                <button class="btn btn-sm btn-outline-primary edit-test-btn me-1"
+                                                        data-test-id="@test.TestID">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-danger delete-test-btn"
+                                                        data-test-id="@test.TestID">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            }
+                                            @if (isStudent)
+                                            {
+                                                <a href="/Test/TakeTest/@test.TestID" 
+                                                   class="btn btn-sm btn-success take-test-btn">
+                                                    <i class="fas fa-play me-1"></i> Пройти тест
+                                                </a>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="p-3">
+                            <p class="text-muted mb-0">
+                                <i class="fas fa-info-circle me-1"></i>Тестов в этом разделе пока нет
+                            </p>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle me-2"></i>Разделы отсутствуют. Тесты не могут быть добавлены без разделов.
+        </div>
+    }
+</div>
+
+<link rel="stylesheet" href="~/css/test-styles.css" asp-append-version="true" />
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const config = {
+            courseId: @Model.CourseID,
+            canAddSection: @canAddSection.ToString().ToLower(),
+            isStudent: @isStudent.ToString().ToLower()
+        };
+
+        if (config.canAddSection) {
+            initTeacherTestHandlers();
+        }
+    });
+
+    function initTeacherTestHandlers() {
+        document.querySelectorAll('.delete-test-btn').forEach(btn => {
+            btn.addEventListener('click', async function() {
+                const testId = this.getAttribute('data-test-id');
+                const confirmed = confirm('Удалить этот тест?');
+
+                if (confirmed) {
+                    try {
+                        const response = await fetch('/Test/DeleteTest', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                TestId: parseInt(testId)
+                            })
+                        });
+
+                        const result = await response.json();
+                        if (result.success) {
+                            alert('✅ Тест удален');
+                            location.reload();
+                        } else {
+                            alert('❌ ' + result.message);
+                        }
+                    } catch (error) {
+                        console.error('Ошибка при удалении:', error);
+                        alert('❌ Ошибка при удалении теста');
+                    }
+                }
+            });
+        });
+
+        document.querySelectorAll('.edit-test-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const testId = this.getAttribute('data-test-id');
+                alert('Редактирование теста будет реализовано позже');
+            });
+        });
+    }
+</script>

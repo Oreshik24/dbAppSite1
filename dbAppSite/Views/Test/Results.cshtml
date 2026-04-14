@@ -1,0 +1,191 @@
+﻿@model TestPO.Controllers.TestController.TestResultsViewModel
+@{
+    ViewData["Title"] = "Результаты теста";
+    var results = Model.Results;
+    var test = Model.Test;
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Результаты теста</h4>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">@test.Title</h5>
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="alert @(Model.TestAttempt.IsPassed ? "alert-success" : "alert-danger")">
+                                <h4 class="alert-heading">
+                                    @(Model.TestAttempt.IsPassed ? "✅ ТЕСТ ПРОЙДЕН" : "❌ ТЕСТ НЕ ПРОЙДЕН")
+                                </h4>
+                                <p><strong>Набрано баллов:</strong> @Model.TestAttempt.Score из @Model.TestAttempt.MaxScore</p>
+                                <p><strong>Процент выполнения:</strong> @Model.TestAttempt.Percentage%</p>
+                                <p><strong>Правильных ответов:</strong> @results.CorrectAnswers из @results.TotalQuestions</p>
+                                <p>
+                                    <strong>Затраченное время:</strong>
+                                    @if (Model.TestAttempt.TimeSpent > 0)
+                                    {
+                                        @($"{Math.Floor(Model.TestAttempt.TimeSpent / 60.0)} мин {Model.TestAttempt.TimeSpent % 60} сек")
+                                    }
+                                    else
+                                    {
+                                        <text>Не зафиксировано</text>
+                                    }
+                                </p>
+                                <p><strong>Дата прохождения:</strong> @Model.TestAttempt.CompletedAt?.ToString("dd.MM.yyyy HH:mm")</p>
+                                <p><strong>Попытка:</strong> @Model.TestAttempt.AttemptNumber из @Model.MaxAttempts</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="progress" style="height: 30px;">
+                                <div class="progress-bar @(Model.TestAttempt.IsPassed ? "bg-success" : "bg-danger")"
+                                     role="progressbar"
+                                     style="width: @Model.TestAttempt.Percentage%"
+                                     aria-valuenow="@Model.TestAttempt.Percentage"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100">
+                                    @Model.TestAttempt.Percentage%
+                                </div>
+                            </div>
+
+                            @if (Model.NextAttemptAvailable && !Model.TestAttempt.IsPassed)
+                            {
+                                <div class="mt-3">
+                                    <div class="alert alert-info">
+                                        <h6>⚠️ Вы можете попробовать еще раз!</h6>
+                                        <p>У вас осталось @Model.AttemptsLeft попыток из @Model.MaxAttempts</p>
+                                        <a href="/Test/TakeTest/@test.TestID" class="btn btn-primary">
+                                            <i class="fas fa-redo me-1"></i> Попробовать снова
+                                        </a>
+                                    </div>
+                                </div>
+                            }
+                            else if (Model.TestAttempt.IsPassed)
+                            {
+                                <div class="mt-3">
+                                    <div class="alert alert-success">
+                                        <h6>🎉 Поздравляем!</h6>
+                                        <p>Вы успешно прошли тест. Можете перейти к следующему разделу.</p>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @if (results.QuestionResults != null && results.QuestionResults.Any())
+                    {
+                        <h5 class="mt-4">Детализация по вопросам:</h5>
+                        <div class="accordion mt-3" id="questionsAccordion">
+                            @for (int i = 0; i < results.QuestionResults.Count; i++)
+                            {
+                                var qResult = results.QuestionResults[i];
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header" id="heading@(i)">
+                                        <button class="accordion-button @(qResult.IsCorrect ? "" : "collapsed")"
+                                                type="button"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#collapse@(i)"
+                                                aria-expanded="@(qResult.IsCorrect ? "true" : "false")"
+                                                aria-controls="collapse@(i)">
+                                            <span class="badge @(qResult.IsCorrect ? "bg-success" : "bg-danger") me-2">
+                                                @(qResult.IsCorrect ? "✓" : "✗")
+                                            </span>
+                                            <span class="question-text-truncate">
+                                                Вопрос @(i + 1): @qResult.QuestionText
+                                            </span>
+                                            <span class="ms-auto">@qResult.PointsEarned/@qResult.Points баллов</span>
+                                        </button>
+                                    </h2>
+                                    <div id="collapse@(i)"
+                                         class="accordion-collapse collapse @(qResult.IsCorrect ? "show" : "")"
+                                         aria-labelledby="heading@(i)"
+                                         data-bs-parent="#questionsAccordion">
+                                        <div class="accordion-body">
+                                            <p>
+                                                <strong>Тип вопроса:</strong>
+                                                @(qResult.QuestionType == "single" ? "Одиночный выбор" :
+                                                                                        qResult.QuestionType == "multiple" ? "Множественный выбор" :
+                                                                                        qResult.QuestionType)
+                                    </p>
+                                    <p>
+                                        <strong>Ваш ответ:</strong>
+                                        @if (qResult.UserAnswer != null && qResult.UserAnswer.Any())
+                                                {
+                                                    @string.Join(", ", qResult.UserAnswer)
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-danger">Не отвечен</span>
+                                                }
+                                            </p>
+                                            <p><strong>Правильный ответ:</strong> @string.Join(", ", qResult.CorrectAnswer)</p>
+                                            <p>
+                                                <strong>Результат:</strong>
+                                                @if (qResult.IsCorrect)
+                                                {
+                                                    <span class="text-success">Правильно</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-danger">Неправильно</span>
+                                                }
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning mt-4">
+                            <h6>⚠️ Детальная информация по вопросам недоступна</h6>
+                            <p>К сожалению, детализация по каждому вопросу не сохранена. Вы видите только общие результаты.</p>
+                        </div>
+                    }
+
+                    <div class="mt-4">
+                        <a href="/Test" class="btn btn-primary me-2">
+                            <i class="fas fa-arrow-left me-1"></i> Вернуться к списку тестов
+                        </a>
+                        <a href="/Subjects/Subjects" class="btn btn-outline-secondary me-2">
+                            <i class="fas fa-book me-1"></i> К списку предметов
+                        </a>
+                        @if (Model.NextAttemptAvailable && !Model.TestAttempt.IsPassed)
+                        {
+                            <a href="/Test/TakeTest/@test.TestID" class="btn btn-warning">
+                                <i class="fas fa-redo me-1"></i> Пройти тест еще раз
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .question-text-truncate {
+            display: inline-block;
+            max-width: 500px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .progress {
+            margin-top: 10px;
+        }
+
+        .accordion-button {
+            font-weight: 500;
+        }
+
+        .accordion-body {
+            background-color: #f8f9fa;
+        }
+    </style>
+}

@@ -1,0 +1,414 @@
+﻿@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+@model List<TestPO.Models.Course>
+
+@{
+    ViewData["Title"] = "Предметы";
+    var userRole = Context.Session.GetString("UserRole");
+    var userId = Context.Session.GetInt32("UserId");
+    var userName = Context.Session.GetString("UserName");
+    var isTeacherOrAdmin = userRole == "Admin" || userRole == "Teacher";
+}
+
+<link rel="stylesheet" href="~/css/site.css" />
+<style>
+    /* ОСНОВНОЙ КОНТЕЙНЕР - КАК В TESTS */
+    .subjects-page {
+        display: flex;
+        gap: 20px;
+        min-height: calc(100vh - 150px);
+        padding: 20px;
+        background: #f8f9fa;
+    }
+
+    /* ЛЕВЫЙ САЙДБАР - ТОЧНО КАК В TESTS */
+    .sidebar {
+        width: 320px;
+        min-width: 320px;
+        background: white;
+        padding: 0;
+        border-radius: 10px;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        height: fit-content;
+    }
+
+        /* ЗАГОЛОВОК САЙДБАРА */
+        .sidebar > h3 {
+            padding: 20px;
+            margin: 0;
+            background: #0d6efd;
+            color: white;
+            font-weight: 600;
+            font-size: 1.25rem;
+        }
+
+    /* ПОЛЕ ПОИСКА - КАК В TESTS */
+    #searchSubjects {
+        border: none;
+        border-radius: 0;
+        padding: 15px;
+        font-size: 0.95rem;
+        width: 100%;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+        #searchSubjects:focus {
+            outline: none;
+            box-shadow: none;
+            background: #f8f9fa;
+        }
+
+    /* СПИСОК ПРЕДМЕТОВ - КАК В TESTS */
+    #subjectList {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        flex: 1;
+        overflow-y: auto;
+        max-height: 600px;
+    }
+
+        #subjectList::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #subjectList::-webkit-scrollbar-track {
+            background: #f8f9fa;
+        }
+
+        #subjectList::-webkit-scrollbar-thumb {
+            background: #adb5bd;
+            border-radius: 3px;
+        }
+
+    /* КНОПКА ДОБАВЛЕНИЯ ПРЕДМЕТА - КАК В TESTS */
+    #addSubjectButtonContainer {
+        padding: 15px;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .btn-add-subject {
+        background: #198754;
+        color: white;
+        border: none;
+        padding: 12px 15px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        width: 100%;
+        text-align: center;
+        transition: all 0.2s;
+        font-size: 0.95rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+        .btn-add-subject:hover {
+            background: #157347;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(25, 135, 84, 0.3);
+        }
+
+    /* ЭЛЕМЕНТЫ ПРЕДМЕТОВ - КАК В TESTS */
+    .subject-item {
+        padding: 15px;
+        padding-left: 20px;
+        border-bottom: 1px solid #f0f2f5;
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+        text-align: left;
+        width: 100%;
+        display: block;
+        background: white;
+        border-left: 3px solid transparent;
+    }
+
+        .subject-item:hover {
+            background: #f8f9fa;
+            border-left: 3px solid #0d6efd;
+        }
+
+        .subject-item.active {
+            background: #e7f1ff;
+            border-left: 3px solid #0d6efd;
+        }
+
+        .subject-item b {
+            color: #212529;
+            font-size: 1rem;
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .subject-item .badge {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            border-radius: 12px;
+            background: #0d6efd;
+            color: white;
+            font-weight: 500;
+        }
+
+    /* ПРАВАЯ ПАНЕЛЬ - ИНФОРМАЦИЯ О ПРЕДМЕТЕ */
+    .subject-info {
+        flex: 1;
+        background: white;
+        padding: 0;
+        border-radius: 10px;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+        min-height: 400px;
+        overflow: hidden;
+    }
+
+    /* МОДАЛЬНОЕ ОКНО */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1050;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.5);
+        backdrop-filter: blur(3px);
+    }
+
+    .modal-content {
+        background-color: #fff;
+        margin: 5% auto;
+        padding: 30px;
+        border-radius: 12px;
+        width: 500px;
+        max-width: 90%;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        position: relative;
+    }
+
+    .modal .close {
+        position: absolute;
+        right: 20px;
+        top: 20px;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        color: #6c757d;
+        background: none;
+        border: none;
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        transition: all 0.2s;
+    }
+
+        .modal .close:hover {
+            color: #0d6efd;
+            background: #f8f9fa;
+        }
+
+    /* ФОРМЫ */
+    .form-group label {
+        font-weight: 500;
+        color: #495057;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .form-control, .form-select {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 10px 15px;
+        font-size: 0.95rem;
+        transition: all 0.3s;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+        }
+
+    /* КНОПКИ */
+    .btn-primary {
+        background: #0d6efd;
+        border: none;
+        border-radius: 8px;
+        padding: 12px 20px;
+        font-weight: 600;
+        transition: all 0.2s;
+    }
+
+        .btn-primary:hover {
+            background: #0b5ed7;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(13, 110, 253, 0.3);
+        }
+
+    /* ЗАГРУЗКА */
+    .loading-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 300px;
+        color: #6c757d;
+    }
+
+    .spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #0d6efd;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 15px;
+    }
+
+    @@keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* АДАПТИВНОСТЬ */
+    @@media (max-width: 992px) {
+        .subjects-page {
+            flex-direction: column;
+        }
+
+        .sidebar {
+            width: 100%;
+            min-width: auto;
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .subjects-page {
+            padding: 10px;
+        }
+
+        .sidebar, .subject-info {
+            padding: 0;
+        }
+
+        .modal-content {
+            padding: 20px;
+        }
+    }
+</style>
+
+<main class="subjects-page">
+    <aside class="sidebar">
+        <h3>Предметы</h3>
+        <input type="text" id="searchSubjects" placeholder="Поиск..." />
+
+        <ul id="subjectList">
+            @if (isTeacherOrAdmin)
+            {
+                <li id="addSubjectButtonContainer">
+                    <button id="openAddSubjectModal" class="btn-add-subject">
+                        ➕ Добавить предмет
+                    </button>
+                </li>
+            }
+
+            @foreach (var course in Model ?? new List<TestPO.Models.Course>())
+            {
+                var isMyCourse = course.CourseTeachers != null &&
+                course.CourseTeachers.Any(ct => ct.TeacherID == userId);
+
+                <li class="subject-item" data-id="@course.CourseID">
+                    <b>@course.Name</b>
+                    @if (isMyCourse)
+                    {
+                        <span class="badge bg-info">Мой предмет</span>
+                    }
+                </li>
+            }
+        </ul>
+    </aside>
+
+    <section class="subject-info" id="subjectInfoContainer">
+        <div class="text-center p-5">
+            <div class="loading-container">
+                <div class="spinner"></div>
+                <h4>Выберите предмет</h4>
+                <p class="text-muted">Выберите предмет из списка слева для просмотра информации</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+@if (isTeacherOrAdmin)
+{
+    <div id="addSubjectModal" class="modal">
+        <div class="modal-content">
+            <span class="close" id="closeAddSubjectModal">&times;</span>
+            <h2>Добавить новый предмет</h2>
+
+            <div class="form-group">
+                <label for="subjectNameInput">Название предмета</label>
+                <input type="text" id="subjectNameInput" class="form-control" placeholder="Введите название" />
+            </div>
+
+            <div class="form-group mt-2">
+                <label for="subjectDescriptionInput">Описание</label>
+                <textarea id="subjectDescriptionInput" class="form-control" placeholder="Введите описание" rows="3"></textarea>
+            </div>
+
+            @if (userRole == "Admin")
+            {
+                <div class="form-group mt-2">
+                    <label for="teacherSelect">Преподаватели</label>
+                    <select id="teacherSelect" class="form-select" multiple>
+                        @if (userRole == "Teacher")
+                        {
+                            <option value="@userId" selected>@userName</option>
+                        }
+                    </select>
+                    <small class="text-muted">Удерживайте Ctrl (Cmd на Mac) для выбора нескольких</small>
+                </div>
+            }
+            else
+            {
+                <input type="hidden" id="teacherSelect" value="@userId" />
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> Предмет будет создан под вашим именем
+                </div>
+            }
+
+            <button id="saveSubjectBtn" class="btn btn-primary mt-3 w-100">Сохранить предмет</button>
+        </div>
+    </div>
+}
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/js/subjects.js" asp-append-version="true"></script>
+
+<script>
+    // Данные пользователя
+    window.userData = {
+        userId: @(userId ?? 0),
+        userRole: '@userRole',
+        userName: '@userName'
+    };
+
+    console.log('=== НАЧАЛО РАБОТЫ ===');
+    console.log('Данные пользователя:', window.userData);
+</script>

@@ -1,0 +1,49 @@
+﻿@model TestPO.Models.Test
+
+<div class="modal fade" id="createTestModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Добавить тест</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <form id="createTestForm">
+
+                    <div class="mb-3">
+                        <label class="form-label">Название</label>
+                        <input name="Title" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Описание</label>
+                        <textarea name="Description" class="form-control"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Время (мин)</label>
+                        <input type="number" name="TimeLimit" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Попытки</label>
+                        <input type="number" name="MaxAttempts" class="form-control" required />
+                    </div>
+
+                    <input type="hidden" name="SectionID" value="@ViewBag.SectionID" />
+
+                </form>
+
+            </div>
+
+            <div class="modal-footer">
+                <button id="saveTestBtn" class="btn btn-success">Сохранить</button>
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+            </div>
+
+        </div>
+    </div>
+</div>

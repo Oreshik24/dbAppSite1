@@ -1,0 +1,31 @@
+﻿@model IEnumerable<TestPO.Models.Test>
+
+<div class="tests-header">
+    <button id="createTestBtn" class="btn btn-primary">Добавить тест</button>
+</div>
+
+<div class="test-list">
+    @foreach (var test in Model)
+    {
+        <div class="test-item">
+            <strong>@test.Title</strong><br />
+            <span>@test.Description</span><br />
+            <small>Время: @test.TimeLimit мин | Попытки: @test.MaxAttempts</small>
+        </div>
+    }
+</div>
+
+<style>
+    .tests-header {
+        margin-bottom: 15px;
+    }
+
+    #createTestBtn {
+        padding: 8px 14px;
+        background: #4CAF50;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+</style>

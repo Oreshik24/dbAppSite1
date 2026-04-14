@@ -1,0 +1,210 @@
+﻿@{
+    ViewData["Title"] = "Тесты";
+}
+
+<!-- =======================
+      МОДАЛЬНОЕ ОКНО
+========================-->
+<div class="modal fade" id="testModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Добавление теста</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <input type="text" id="tTitle" class="form-control mb-2" placeholder="Название теста" />
+                <input type="text" id="tDesc" class="form-control mb-2" placeholder="Описание" />
+                <input type="number" id="tTime" class="form-control mb-2" placeholder="Время (мин)" min="1" max="300" />
+                <input type="number" id="tAttempts" class="form-control mb-3" placeholder="Попытки" min="1" max="10" />
+
+                <label class="form-label">Файл JSON с вопросами:</label>
+                <input type="file" id="tFile" accept=".json" class="form-control" />
+
+                <small class="text-muted">
+                    Можно загрузить позже или оставить пустым
+                </small>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-success" id="saveTestBtn">Сохранить</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- =======================
+      ОСНОВНАЯ СТРАНИЦА
+========================-->
+<div class="tests-page-container">
+    <!-- ЛЕВОЕ МЕНЮ -->
+    <div class="tests-sidebar">
+        <h3>Предметы</h3>
+        <input type="text" id="searchCourse" placeholder="Поиск предметов..."
+               class="form-control mb-3" />
+
+        <div id="courseList">
+            <div class="text-center p-3">
+                <div class="spinner-border text-primary spinner-border-sm"></div>
+                <p class="mt-2 text-muted">Загрузка предметов...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ПРАВАЯ ПАНЕЛЬ -->
+    <div class="tests-content">
+        <h2 id="contentTitle" class="mb-4">Выберите предмет</h2>
+        <div id="contentArea" class="p-3 bg-white rounded shadow-sm">
+            <div class="text-center p-5 text-muted">
+                <i class="fas fa-book-open fa-2x mb-3"></i>
+                <p>Выберите предмет слева для просмотра разделов</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Подключаем отдельный JS файл -->
+    <script src="~/js/tests.js" asp-append-version="true"></script>
+}
+
+<style>
+    .tests-page-container {
+        display: flex;
+        gap: 20px;
+        min-height: 70vh;
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 10px;
+    }
+
+    .tests-sidebar {
+        width: 300px;
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .tests-content {
+        flex: 1;
+        background: white;
+        padding: 25px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .course-item, .section-item, .test-item {
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 12px 15px;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        background: white;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.2s;
+    }
+
+        .course-item:hover, .section-item:hover, .test-item:hover {
+            background: #f8f9fa;
+            border-color: #0d6efd;
+            transform: translateY(-2px);
+            box-shadow: 0 3px 8px rgba(13, 110, 253, 0.1);
+        }
+
+        .course-item:active, .section-item:active, .test-item:active {
+            transform: translateY(0);
+        }
+
+    .sections-container, .tests-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .test-item {
+        padding: 15px;
+    }
+
+        .test-item small {
+            font-size: 0.85em;
+            color: #6c757d;
+        }
+
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+    }
+
+    #createTestBtn {
+        margin-top: 20px;
+        padding: 10px 25px;
+    }
+
+    .test-item {
+        padding: 15px;
+        border-radius: 8px;
+        transition: all 0.3s;
+        border: 1px solid #e0e0e0;
+        margin-bottom: 15px;
+    }
+
+        .test-item:hover {
+            background-color: #f8f9fa;
+            border-color: #0d6efd;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+    .test-info h5 {
+        color: #0d6efd;
+        font-weight: 600;
+    }
+
+    .test-meta {
+        color: #6c757d;
+        font-size: 0.9em;
+    }
+
+        .test-meta i {
+            margin-right: 5px;
+            color: #0d6efd;
+        }
+
+    .test-actions .btn {
+        min-width: 120px;
+    }
+
+    .tests-list {
+        max-height: 600px;
+        overflow-y: auto;
+        padding-right: 10px;
+    }
+
+        /* Стили для скроллбара */
+        .tests-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .tests-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .tests-list::-webkit-scrollbar-thumb {
+            background: #0d6efd;
+            border-radius: 3px;
+        }
+
+            .tests-list::-webkit-scrollbar-thumb:hover {
+                background: #0b5ed7;
+            }
+</style>

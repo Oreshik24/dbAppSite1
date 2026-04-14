@@ -1,0 +1,118 @@
+﻿/* СТИЛИ ДЛЯ СТРАНИЦЫ ТЕСТОВ */
+.test-card {
+    background: #f8f9fa;
+    border-left: 4px solid #0d6efd !important;
+    transition: all 0.3s;
+    margin-bottom: 10px;
+}
+
+    .test-card:hover {
+        background: #e9ecef;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+.take-test-btn {
+    background: linear-gradient(135deg, #198754 0%, #146c43 100%);
+    border: none;
+    color: white;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+
+    .take-test-btn:hover {
+        background: linear-gradient(135deg, #146c43 0%, #198754 100%);
+        transform: translateY(-1px);
+        box-shadow: 0 3px 8px rgba(25, 135, 84, 0.3);
+    }
+
+.section-card {
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+.section-header {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-bottom: 2px solid #0d6efd;
+    padding: 15px;
+}
+
+/* СТИЛИ ДЛЯ ПРОХОЖДЕНИЯ ТЕСТА */
+.question-card {
+    display: none;
+}
+
+    .question-card.active {
+        display: block;
+        animation: fadeIn 0.5s;
+    }
+
+.question-nav-btn.active {
+    background-color: #0d6efd;
+    color: white;
+}
+
+.question-nav-btn.answered {
+    background-color: #198754;
+    color: white;
+}
+
+.form-check-input:checked + .form-check-label {
+    font-weight: 500;
+}
+
+#testTimer.warning {
+    color: #dc3545 !important;
+    animation: pulse 1s infinite;
+}
+
+/* АНИМАЦИИ */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.05);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+/* СТИЛИ ДЛЯ РЕЗУЛЬТАТОВ */
+.accordion-button:not(.collapsed) {
+    background-color: #e7f1ff;
+    color: #0c63e4;
+}
+
+.progress {
+    height: 25px;
+}
+
+.progress-bar {
+    font-weight: bold;
+    line-height: 25px;
+}
+
+/* ИКОНКИ */
+.fas {
+    font-size: 0.9rem;
+}

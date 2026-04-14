@@ -1,0 +1,44 @@
+﻿@{
+    ViewData["Title"] = "Тест недоступен";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card border-warning">
+                <div class="card-header bg-warning text-white">
+                    <h4 class="mb-0">Тест недоступен</h4>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-exclamation-triangle fa-4x text-warning"></i>
+                    </div>
+
+                    <h5 class="card-title">Причины недоступности:</h5>
+                    <ul class="list-group list-group-flush mb-4">
+                        <li class="list-group-item">• Достигнут лимит попыток</li>
+                        <li class="list-group-item">• Время на прохождение теста истекло</li>
+                        <li class="list-group-item">• Тест временно отключен преподавателем</li>
+                        <li class="list-group-item">• Необходимые условия не выполнены</li>
+                    </ul>
+
+                    <div class="alert alert-info">
+                        <h6>Что делать?</h6>
+                        <p>1. Проверьте, использовали ли вы все доступные попытки</p>
+                        <p>2. Обратитесь к преподавателю для получения дополнительных попыток</p>
+                        <p>3. Проверьте сроки доступности теста</p>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-center mt-4">
+                        <a href="/Test" class="btn btn-primary me-md-2">
+                            <i class="fas fa-arrow-left"></i> Вернуться к тестам
+                        </a>
+                        <button class="btn btn-outline-secondary" onclick="window.history.back()">
+                            <i class="fas fa-undo"></i> Назад
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,30 @@
+﻿@{
+    ViewData["Title"] = "Доступ запрещен";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">Доступ запрещен</h4>
+                </div>
+                <div class="card-body text-center">
+                    <i class="fas fa-ban fa-5x text-danger mb-4"></i>
+                    <h5 class="card-title">У вас нет прав для доступа к этой странице</h5>
+                    <p class="card-text">
+                        Только студенты могут проходить тесты. Если вы преподаватель, используйте панель управления для создания и редактирования тестов.
+                    </p>
+                    <div class="mt-4">
+                        <a href="/Test" class="btn btn-primary me-2">
+                            <i class="fas fa-arrow-left me-1"></i> Вернуться к списку тестов
+                        </a>
+                        <a href="/Subjects/Subjects" class="btn btn-outline-secondary">
+                            <i class="fas fa-book me-1"></i> К списку предметов
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

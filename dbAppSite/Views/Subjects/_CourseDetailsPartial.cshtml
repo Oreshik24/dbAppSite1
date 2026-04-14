@@ -1,0 +1,212 @@
+﻿@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+@model TestPO.Models.Course
+@{
+    if (Model == null)
+    {
+        <div class="alert alert-warning">
+            <h5>Предмет не найден</h5>
+            <p>Информация о предмете не доступна.</p>
+        </div>
+        return;
+    }
+
+    var userRole = Context.Session.GetString("UserRole") ?? ViewData["UserRole"]?.ToString();
+    var userId = Context.Session.GetInt32("UserId") ?? (ViewData["UserId"] as int?);
+    var userName = Context.Session.GetString("UserName") ?? ViewData["UserName"]?.ToString();
+
+    var isTeacherOrAdmin = userRole == "Admin" || userRole == "Teacher";
+    var isCourseTeacher = Model.CourseTeachers != null && Model.CourseTeachers.Any(ct => ct.TeacherID == userId);
+    var canAddSection = isTeacherOrAdmin && (userRole == "Admin" || isCourseTeacher);
+}
+
+<div class="course-details">
+    <h3>@Model.Name</h3>
+    <p><strong>Описание:</strong> @Model.Description</p>
+
+    @if (Model.CourseTeachers != null && Model.CourseTeachers.Any())
+    {
+        <p><strong>Преподаватели:</strong></p>
+        <ul class="list-unstyled">
+            @foreach (var ct in Model.CourseTeachers)
+            {
+                var isCurrentTeacher = ct.TeacherID == userId;
+                <li class="mb-1">
+                    <span class="me-2">@(ct.Teacher?.FullName ?? "—")</span>
+                    @if (isCurrentTeacher)
+                    {
+                        <span class="badge bg-info">Вы</span>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="text-muted"><em>Преподаватели не назначены.</em></p>
+    }
+
+    <hr />
+
+    @if (canAddSection)
+    {
+        <div id="addSectionContainer">
+            <h4>Добавить раздел</h4>
+            <div class="mb-3">
+                <input type="text"
+                       id="newSectionTitle"
+                       class="form-control"
+                       placeholder="Название раздела" />
+            </div>
+            <button id="addSectionBtn"
+                    class="btn btn-success"
+                    data-course-id="@Model.CourseID">
+                <i class="fas fa-plus"></i> Добавить раздел
+            </button>
+        </div>
+        <hr />
+    }
+
+    @if (Model.Sections != null && Model.Sections.Any())
+    {
+        <h4>Разделы предмета:</h4>
+        <ul class="list-group">
+            @foreach (var section in Model.Sections.OrderBy(s => s.Title))
+            {
+                <li class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <i class="fas fa-folder me-2 text-primary"></i>
+                            <strong>@(section.Title)</strong>
+                            <small class="text-muted ms-2">
+                                (@(section.Tests?.Count ?? 0) тестов)
+                            </small>
+                        </div>
+
+                        @if (canAddSection)
+                        {
+                            <button class="btn btn-sm btn-outline-danger delete-section-btn"
+                                    data-section-id="@(section.SectionID)"
+                                    title="Удалить раздел">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p class="text-muted"><em>Разделы отсутствуют.</em></p>
+    }
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const config = {
+            courseId: @Model.CourseID,
+            canAddSection: @canAddSection.ToString().ToLower()
+        };
+
+        if (config.canAddSection) {
+            initSectionManagement();
+        }
+    });
+
+    function initSectionManagement() {
+        const addSectionBtn = document.getElementById('addSectionBtn');
+        const titleInput = document.getElementById('newSectionTitle');
+
+        if (addSectionBtn && titleInput) {
+            addSectionBtn.addEventListener('click', async function() {
+                const courseId = parseInt(this.getAttribute('data-course-id'));
+                const title = titleInput.value.trim();
+
+                if (!title) {
+                    alert('Введите название раздела');
+                    titleInput.focus();
+                    return;
+                }
+
+                try {
+                    this.disabled = true;
+                    this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Добавляем...';
+
+                    const response = await fetch('/Section/AddSection', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            CourseId: courseId,
+                            Title: title
+                        })
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        alert('✅ ' + result.message);
+                        titleInput.value = '';
+                        titleInput.focus();
+
+                        if (window.subjectsModule && window.subjectsModule.loadSubjectInfo) {
+                            window.subjectsModule.loadSubjectInfo(courseId);
+                        } else {
+                            location.reload();
+                        }
+                    } else {
+                        alert('❌ ' + result.message);
+                    }
+
+                } catch (error) {
+                    console.error('Ошибка сети:', error);
+                    alert('❌ Ошибка сети');
+                } finally {
+                    this.disabled = false;
+                    this.innerHTML = '<i class="fas fa-plus"></i> Добавить раздел';
+                }
+            });
+
+            titleInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addSectionBtn.click();
+                }
+            });
+        }
+
+        document.querySelectorAll('.delete-section-btn').forEach(btn => {
+            btn.addEventListener('click', async function() {
+                const sectionId = this.getAttribute('data-section-id');
+                const confirmed = confirm('Удалить этот раздел? Все тесты внутри также будут удалены.');
+
+                if (confirmed) {
+                    try {
+                        const response = await fetch('/Section/DeleteSection', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({
+                                SectionId: parseInt(sectionId)
+                            })
+                        });
+
+                        const result = await response.json();
+                        if (result.success) {
+                            alert('✅ Раздел удален');
+                            location.reload();
+                        } else {
+                            alert('❌ ' + result.message);
+                        }
+                    } catch (error) {
+                        console.error('Ошибка при удалении:', error);
+                        alert('❌ Ошибка при удалении раздела');
+                    }
+                }
+            });
+        });
+    }
+</script>
